@@ -1,3 +1,9 @@
 apiVersion: v2
 kind: Automation
-steps: [
+name: Sync demo check
+run_context: workspace
+triggers:
+  - uses: manual
+steps:
+  - name: Print marker
+    bash: echo workspace-sync-v2
