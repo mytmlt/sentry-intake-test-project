@@ -41,6 +41,9 @@ stages:
       - id: merge-confidence
         name: Merge confidence
         uses: '@superplane/merge-confidence'
+      - id: sync-demo-check
+        name: Sync demo check
+        uses: automations/sync-demo-check.yml
   - id: done
     name: Done
     auto_advance: true
