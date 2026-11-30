@@ -1,6 +1,6 @@
 apiVersion: v2
 kind: Factory
-name: Sentry Intake Test Project
+name: Sentry Intake Workspace Sync Demo
 repositories:
   binding:
     integration_name: github-mytmlt
