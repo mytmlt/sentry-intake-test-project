@@ -43,7 +43,7 @@ stages:
     uses: '@superplane/merge-confidence'
   - id: sync-demo-check
     name: Shared sync acceptance
-    uses: automations/missing-shared.yml
+    uses: automations/shared.yml
   - id: acceptance-a-only
     name: Workspace One only
     uses: automations/workspace-a-only.yml
