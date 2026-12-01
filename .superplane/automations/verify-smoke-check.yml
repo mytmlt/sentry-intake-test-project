@@ -1,0 +1,9 @@
+apiVersion: v2
+kind: Automation
+name: Verify smoke check
+triggers:
+  - uses: manual
+    run_context: [workspace]
+steps:
+  - name: Print UTC time
+    bash: date -u '+%Y-%m-%dT%H:%M:%SZ'

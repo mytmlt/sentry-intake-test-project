@@ -53,6 +53,9 @@ stages:
       - id: verify-status
         name: Verify status
         uses: automations/verify-status.yml
+      - id: verify-smoke-check
+        name: Verify smoke check
+        uses: automations/verify-smoke-check.yml
   - id: done
     name: Done
     auto_advance: true
