@@ -50,6 +50,9 @@ stages:
       - id: sync-demo-check
         name: Sync demo check
         uses: automations/sync-demo-check.yml
+      - id: verify-status
+        name: Verify status
+        uses: automations/verify-status.yml
   - id: done
     name: Done
     auto_advance: true
