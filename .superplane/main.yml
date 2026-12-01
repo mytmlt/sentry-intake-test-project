@@ -3,7 +3,7 @@ kind: Factory
 name: Sentry Intake Workspace Sync Demo
 repositories:
   binding:
-    integration_name: github-mytmlt
+    integration_name: github-mytmlt (1)
   primary:
     repository: mytmlt/sentry-intake-test-project
     ref: main
@@ -19,7 +19,7 @@ stages:
         name: GitHub issues
         uses: '@superplane/intake/github-issues'
         binding:
-          integration_name: github-mytmlt
+          integration_name: github-mytmlt (1)
   - id: implement
     name: Implement
     run: implement
