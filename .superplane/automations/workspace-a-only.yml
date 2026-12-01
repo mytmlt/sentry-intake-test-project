@@ -1,0 +1,9 @@
+apiVersion: v2
+kind: Automation
+name: Workspace One only
+run_context: workspace
+triggers:
+- uses: manual
+steps:
+- name: Print workspace marker
+  bash: echo one-only-v1

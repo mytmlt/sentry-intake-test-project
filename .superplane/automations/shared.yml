@@ -1,0 +1,9 @@
+apiVersion: v2
+kind: Automation
+name: Shared sync acceptance
+run_context: workspace
+triggers:
+- uses: manual
+steps:
+- name: Print shared marker
+  bash: echo shared-sync-v1

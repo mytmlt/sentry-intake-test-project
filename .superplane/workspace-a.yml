@@ -1,0 +1,56 @@
+apiVersion: v2
+kind: Factory
+name: One
+repositories:
+  binding:
+    integration_name: github-mytmlt
+  primary:
+    repository: mytmlt/sentry-intake-test-project
+    ref: main
+stages:
+- id: backlog
+  name: Backlog
+  auto_advance: true
+  automations:
+  - id: backlog
+    name: Backlog
+    uses: '@superplane/task-analysis'
+  - id: github-issues
+    name: GitHub issues
+    uses: '@superplane/intake/github-issues'
+    binding:
+      integration_name: github-mytmlt
+- id: implement
+  name: Implement
+  run: implement
+  auto_advance: true
+  automations:
+  - id: implement
+    name: Implement
+    uses: '@superplane/implement'
+- id: verify
+  name: Verify
+  auto_advance: false
+  automations:
+  - id: address-pr-feedback
+    name: Address PR feedback
+    uses: '@superplane/pr-discussion'
+    with:
+      pr_feedback:
+        address_all_bots: true
+  - id: merge-confidence
+    name: Merge confidence
+    uses: '@superplane/merge-confidence'
+  - id: sync-demo-check
+    name: Shared sync acceptance
+    uses: automations/shared.yml
+  - id: acceptance-a-only
+    name: Workspace One only
+    uses: automations/workspace-a-only.yml
+- id: done
+  name: Done
+  auto_advance: true
+  automations:
+  - id: pr-closure
+    name: PR Closure
+    uses: '@superplane/pr-closure'
