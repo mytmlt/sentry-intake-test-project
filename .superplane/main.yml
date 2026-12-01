@@ -23,6 +23,9 @@ stages:
       - id: backlog-check
         name: Backlog check
         uses: automations/backlog-check.yml
+      - id: backlog-status
+        name: Backlog status
+        uses: automations/backlog-status.yml
   - id: implement
     name: Implement
     run: implement

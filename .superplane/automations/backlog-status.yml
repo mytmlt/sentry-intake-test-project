@@ -1,0 +1,9 @@
+apiVersion: v2
+kind: Automation
+name: Backlog status
+run_context: workspace
+triggers:
+  - uses: manual
+steps:
+  - name: Print status
+    bash: echo backlog-ready
