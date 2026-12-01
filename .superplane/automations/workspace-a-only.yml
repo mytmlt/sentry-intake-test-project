@@ -6,4 +6,4 @@ triggers:
 - uses: manual
 steps:
 - name: Print workspace marker
-  bash: echo one-only-v1
+  bash: echo one-only-v2
