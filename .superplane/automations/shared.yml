@@ -6,4 +6,4 @@ triggers:
 - uses: manual
 steps:
 - name: Print shared marker
-  bash: echo shared-sync-v1
+  bash: echo shared-sync-v2
