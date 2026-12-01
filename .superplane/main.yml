@@ -20,6 +20,9 @@ stages:
         uses: '@superplane/intake/github-issues'
         binding:
           integration_name: github-mytmlt (1)
+      - id: backlog-check
+        name: Backlog check
+        uses: automations/backlog-check.yml
   - id: implement
     name: Implement
     run: implement
