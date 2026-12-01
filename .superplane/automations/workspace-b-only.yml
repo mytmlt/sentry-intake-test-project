@@ -2,8 +2,11 @@ apiVersion: v2
 kind: Automation
 name: Workspace Two only
 run_context: workspace
+agent:
+  skip_repository_checkout: true
+  skip_setup_commands: true
 triggers:
 - uses: manual
 steps:
 - name: Print workspace marker
-  bash: echo two-only-v2
+  bash: echo two-only-rerun-v1

@@ -20,6 +20,9 @@ stages:
     uses: '@superplane/intake/github-issues'
     binding:
       integration_name: github-mytmlt
+    with:
+      intake:
+        paused: true
 - id: implement
   name: Implement
   run: implement

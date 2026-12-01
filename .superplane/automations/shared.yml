@@ -2,8 +2,11 @@ apiVersion: v2
 kind: Automation
 name: Shared sync acceptance
 run_context: workspace
+agent:
+  skip_repository_checkout: true
+  skip_setup_commands: true
 triggers:
 - uses: manual
 steps:
 - name: Print shared marker
-  bash: echo shared-sync-v4
+  bash: echo shared-rerun-v1
