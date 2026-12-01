@@ -9,4 +9,4 @@ triggers:
 - uses: manual
 steps:
 - name: Print shared marker
-  bash: echo shared-rerun-v4
+  bash: echo shared-rerun-v5
