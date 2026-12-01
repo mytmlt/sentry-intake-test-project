@@ -21,7 +21,7 @@ stages:
     binding:
       integration_name: github-mytmlt
 - id: implement
-  name: Implement
+  name: Implement synced smoke
   run: implement
   auto_advance: true
   automations:
