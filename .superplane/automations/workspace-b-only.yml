@@ -9,4 +9,4 @@ triggers:
 - uses: manual
 steps:
 - name: Print workspace marker
-  bash: echo two-only-rerun-v1
+  bash: echo two-only-rerun-v2
