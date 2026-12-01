@@ -1,9 +1,9 @@
 apiVersion: v2
 kind: Automation
 name: Backlog check
-run_context: workspace
 triggers:
   - uses: manual
+    run_context: [workspace]
 steps:
   - name: Print marker
     bash: echo backlog-check
