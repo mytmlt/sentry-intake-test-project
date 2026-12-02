@@ -1,6 +1,6 @@
 apiVersion: v2
 kind: Factory
-name: Sentry YAML Settings Test
+name: Sentry YAML Settings Test Synced
 stages:
   - id: backlog
     name: Backlog
