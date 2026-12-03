@@ -26,7 +26,7 @@ Do not commit `.env.local`.
 | Variable | Used for |
 | --- | --- |
 | `VITE_SENTRY_DSN` | Browser crash buttons |
-| `SENTRY_DSN` | CLI/UI generator events. Defaults to `VITE_SENTRY_DSN` |
+| `SENTRY_DSN` | Required for server-side CLI and UI generator events |
 | `SENTRY_AUTH_TOKEN` | Lookup, resolve, and assign Sentry issues |
 | `SENTRY_ORG` | Sentry organization slug |
 | `SENTRY_PROJECT` | Sentry project slug |
@@ -40,6 +40,8 @@ Do not commit `.env.local`.
 | `JIRA_ASSIGNEE_ACCOUNT_ID` | Account ID for assigned Jira issues |
 
 Generator tokens stay on the local Node process. The browser UI calls `/api/intake/*` on the Vite server.
+
+Use different Sentry keys for `VITE_SENTRY_DSN` and `SENTRY_DSN`. If they share a key, the intake server logs a startup warning, and the dashboard and CLI status display the warning.
 
 ## CLI
 
@@ -104,7 +106,7 @@ A complete fix:
 
 ## SuperPlane wiring
 
-1. Create a Sentry project (browser / React) and paste the DSN into `.env.local`.
+1. Create a Sentry project (browser / React) and set `VITE_SENTRY_DSN` and `SENTRY_DSN` in `.env.local` using two different client keys.
 2. Connect this GitHub repository in SuperPlane.
 3. Connect Sentry and Jira in SuperPlane. Use **On Issue Event** for Sentry and **On Issue** for Jira.
 4. Bind intake to the same Sentry project slug and Jira project key this lab uses.

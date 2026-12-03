@@ -146,6 +146,11 @@ export function IntakePanels() {
           </>
         )}
       </ul>
+      {status?.warnings.map((warning) => (
+        <p className="status warn" key={warning}>
+          {warning}
+        </p>
+      ))}
       {statusError ? <p className="status warn">{statusError}</p> : null}
 
       <div className="panel-grid">

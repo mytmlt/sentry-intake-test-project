@@ -21,6 +21,7 @@ export type SentryConfig = {
 export type IntakeConfig = {
   jira: JiraConfig
   sentry: SentryConfig
+  warnings: string[]
 }
 
 function read(env: Record<string, string | undefined>, key: string): string {
@@ -31,9 +32,18 @@ function trimSlash(value: string): string {
   return value.replace(/\/+$/, '')
 }
 
+function sentryPublicKey(dsn: string): string {
+  return URL.canParse(dsn) ? new URL(dsn).username : ''
+}
+
 export function parseConfig(
   env: Record<string, string | undefined>,
 ): IntakeConfig {
+  const sentryDsn = read(env, 'SENTRY_DSN')
+  const serverKey = sentryPublicKey(sentryDsn)
+  const browserKey = sentryPublicKey(read(env, 'VITE_SENTRY_DSN'))
+  const sharedKey = serverKey !== '' && serverKey === browserKey
+
   return {
     jira: {
       baseUrl: trimSlash(read(env, 'JIRA_BASE_URL')),
@@ -44,13 +54,16 @@ export function parseConfig(
       assigneeAccountId: read(env, 'JIRA_ASSIGNEE_ACCOUNT_ID'),
     },
     sentry: {
-      dsn: read(env, 'SENTRY_DSN') || read(env, 'VITE_SENTRY_DSN'),
+      dsn: sentryDsn,
       authToken: read(env, 'SENTRY_AUTH_TOKEN'),
       org: read(env, 'SENTRY_ORG'),
       project: read(env, 'SENTRY_PROJECT'),
       assignee: read(env, 'SENTRY_ASSIGNEE'),
       apiBaseUrl: trimSlash(read(env, 'SENTRY_URL')) || 'https://sentry.io',
     },
+    warnings: sharedKey
+      ? ['SENTRY_DSN and VITE_SENTRY_DSN share a Sentry key. Use a separate key for SENTRY_DSN.']
+      : [],
   }
 }
 
@@ -83,7 +96,7 @@ export function missingEnvNames(config: IntakeConfig): string[] {
   if (!config.jira.apiToken) missing.push('JIRA_API_TOKEN')
   if (!config.jira.projectKey) missing.push('JIRA_PROJECT_KEY')
   if (!config.jira.assigneeAccountId) missing.push('JIRA_ASSIGNEE_ACCOUNT_ID')
-  if (!config.sentry.dsn) missing.push('SENTRY_DSN or VITE_SENTRY_DSN')
+  if (!config.sentry.dsn) missing.push('SENTRY_DSN')
   if (!config.sentry.authToken) missing.push('SENTRY_AUTH_TOKEN')
   if (!config.sentry.org) missing.push('SENTRY_ORG')
   if (!config.sentry.project) missing.push('SENTRY_PROJECT')
