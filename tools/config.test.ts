@@ -2,19 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { missingEnvNames, parseConfig, readiness } from './config.ts'
 
 describe('parseConfig', () => {
-  it('uses VITE_SENTRY_DSN when SENTRY_DSN is empty', () => {
+  it('leaves server capture unconfigured with only a browser DSN', () => {
     const config = parseConfig({
       VITE_SENTRY_DSN: 'https://abc@o0.ingest.sentry.io/1',
     })
-    expect(config.sentry.dsn).toBe('https://abc@o0.ingest.sentry.io/1')
+    expect(readiness(config).sentryCapture).toBe(false)
+    expect(missingEnvNames(config)).toContain('SENTRY_DSN')
   })
 
-  it('prefers SENTRY_DSN over the browser DSN', () => {
+  it('uses SENTRY_DSN for server capture when both DSNs are set', () => {
     const config = parseConfig({
-      SENTRY_DSN: 'https://server@o0.ingest.sentry.io/2',
+      SENTRY_DSN: 'https://server@o0.ingest.sentry.io/1',
       VITE_SENTRY_DSN: 'https://browser@o0.ingest.sentry.io/1',
     })
-    expect(config.sentry.dsn).toBe('https://server@o0.ingest.sentry.io/2')
+    expect(config.sentry.dsn).toBe('https://server@o0.ingest.sentry.io/1')
+    expect(readiness(config).sentryCapture).toBe(true)
+    expect(config.warnings).toEqual([])
   })
 
   it('defaults the Sentry API host and Jira issue type', () => {
@@ -44,7 +47,7 @@ describe('readiness', () => {
       sentryAssign: false,
     })
     expect(missingEnvNames(config)).toContain('JIRA_API_TOKEN')
-    expect(missingEnvNames(config)).toContain('SENTRY_DSN or VITE_SENTRY_DSN')
+    expect(missingEnvNames(config)).toContain('SENTRY_DSN')
   })
 
   it('marks capture ready from DSN alone', () => {

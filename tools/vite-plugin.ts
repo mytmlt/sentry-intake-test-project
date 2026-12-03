@@ -1,8 +1,8 @@
-import { configSecrets } from './config.ts'
+import { configSecrets, parseConfig } from './config.ts'
 import { assembleDeps } from './deps.ts'
 import { handleIntakeHttp } from './http-api.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Plugin } from 'vite'
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = []
@@ -23,14 +23,17 @@ function pathnameOf(url: string | undefined): string {
 export function intakeLabPlugin(
   env: Record<string, string | undefined>,
 ): Plugin {
+  function configureServer(server: ViteDevServer | PreviewServer) {
+    for (const warning of parseConfig(env).warnings) {
+      server.config.logger.warn(`[intake-lab] ${warning}`)
+    }
+    server.middlewares.use(createIntakeMiddleware(env))
+  }
+
   return {
     name: 'intake-lab',
-    configureServer(server) {
-      server.middlewares.use(createIntakeMiddleware(env))
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(createIntakeMiddleware(env))
-    },
+    configureServer,
+    configurePreviewServer: configureServer,
   }
 }
 

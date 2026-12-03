@@ -27,17 +27,40 @@ const emptyDeps = {
 } satisfies IntakeDeps
 
 describe('handleIntakeHttp', () => {
-  it('returns status for GET /api/intake/status', async () => {
+  it('reports server capture as unconfigured with only a browser DSN', async () => {
     const result = await handleIntakeHttp(
       'GET',
       '/api/intake/status',
       '',
-      emptyDeps,
+      {
+        ...emptyDeps,
+        config: parseConfig({
+          VITE_SENTRY_DSN: 'https://browserkey@o0.ingest.sentry.io/1',
+        }),
+      },
     )
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({
       readiness: { jira: false, sentryCapture: false },
+      missing: expect.arrayContaining(['SENTRY_DSN']),
+      warnings: [],
     })
+  })
+
+  it('warns when browser and server DSNs share a key without exposing it', async () => {
+    const result = await handleIntakeHttp('GET', '/api/intake/status', '', {
+      ...emptyDeps,
+      config: parseConfig({
+        VITE_SENTRY_DSN: 'https://sharedkey@o0.ingest.sentry.io/1',
+        SENTRY_DSN: ' https://sharedkey@o0.ingest.sentry.io/1/ ',
+      }),
+    })
+    expect(result.status).toBe(200)
+    expect(result.body).toMatchObject({
+      readiness: { sentryCapture: true },
+      warnings: [expect.stringContaining('Use a separate key for SENTRY_DSN')],
+    })
+    expect(JSON.stringify(result.body)).not.toContain('sharedkey')
   })
 
   it('redacts secrets from errors', async () => {
