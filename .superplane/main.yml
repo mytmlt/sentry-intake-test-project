@@ -12,9 +12,6 @@ stages:
       - id: github-issues
         name: GitHub issues
         uses: '@superplane/intake/github-issues'
-      - id: backlog-status
-        name: Backlog status
-        uses: automations/backlog-status.yml
   - id: implement
     name: Implement
     run: implement
