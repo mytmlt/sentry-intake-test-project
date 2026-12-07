@@ -32,7 +32,7 @@ stages:
             address_all_bots: true
       - id: merge-confidence
         name: Merge confidence
-        uses: '@superplane/merge-confidence'
+        uses: '@superplane/merge-conidence'
       - id: sync-demo-check
         name: Sync demo check
         uses: automations/sync-demo-check.yml
