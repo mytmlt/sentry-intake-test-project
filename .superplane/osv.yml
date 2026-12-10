@@ -1,0 +1,46 @@
+apiVersion: v2
+kind: Factory
+name: OSV dependency upgrades
+stages:
+  - id: backlog
+    name: Backlog
+    auto_advance: true
+    automations:
+      - id: backlog
+        name: Backlog
+        uses: '@superplane/task-analysis'
+      - id: osv-scan
+        name: Scan dependencies
+        uses: automations/osv-scan.yml
+  - id: implement
+    name: Implement
+    run: implement
+    auto_advance: true
+    automations:
+      - id: implement
+        name: Implement
+        uses: '@superplane/implement'
+  - id: verify
+    name: Verify
+    auto_advance: false
+    automations:
+      - id: address-pr-feedback
+        name: Address PR feedback
+        uses: '@superplane/pr-discussion'
+      - id: fix-pull-request-checks
+        name: Fix pull request checks
+        uses: '@superplane/pr-checks'
+      - id: merge-confidence
+        name: Merge confidence
+        uses: '@superplane/merge-confidence'
+        with:
+          template:
+            enabled_checks: [risk, performance, security, correctness, reversibility]
+            publish_pr_check: true
+  - id: done
+    name: Done
+    auto_advance: true
+    automations:
+      - id: pr-closure
+        name: PR closure
+        uses: '@superplane/pr-closure'
