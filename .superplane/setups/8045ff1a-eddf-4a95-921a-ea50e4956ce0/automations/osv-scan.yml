@@ -1,0 +1,134 @@
+apiVersion: v2
+kind: Automation
+name: Scan dependencies
+icon: shield-check
+max_simultaneous_runs: 1
+agent:
+  skip_setup_commands: true
+triggers:
+  - uses: manual
+    run_context: [workspace]
+  - uses: schedule
+    config:
+      cron: '0 9 * * *'
+      timezone: '0'
+steps:
+  - name: Scan the default branch
+    bash: |
+      cd repo || exit 1
+      status=0
+      osv-scanner scan source --recursive --allow-no-lockfiles --format=json --output-file="$SUPERPLANE_TASK_DIR/osv.json" . || status=$?
+      if [ "$status" -gt 1 ]; then
+        echo "OSV-Scanner failed with exit code $status." >&2
+        exit "$status"
+      fi
+  - name: Create or reuse Backlog tasks
+    javascript: |
+      import {readFileSync, writeFileSync} from 'node:fs';
+      import path from 'node:path';
+      import superplane from '@superplane/sdk';
+
+      // Compare dotted release numbers. Other version schemes go to Backlog for review.
+      function compare(a, b) {
+        if (a === b) return 0;
+        if (b === '0') return 1; // OSV uses zero for the start of time.
+        const parts = value => /^v?\d+(\.\d+)*$/.test(value) ? value.replace(/^v/, '').split('.').map(BigInt) : null;
+        const left = parts(a), right = parts(b);
+        if (!left || !right) return null;
+        for (let i = 0; i < Math.max(left.length, right.length); i++) {
+          const x = left[i] ?? 0n, y = right[i] ?? 0n;
+          if (x !== y) return x < y ? -1 : 1;
+        }
+        return 0;
+      }
+
+      // A candidate must be outside every affected interval, including later reintroductions.
+      function unaffected(affected, candidate) {
+        if (!affected.length) return false;
+        return affected.every(record => {
+          if (record.versions?.includes(candidate)) return false;
+          if (!record.ranges?.length) return Boolean(record.versions?.length);
+          return record.ranges.every(range => {
+            if (range.type === 'GIT') return false;
+            let inside = false;
+            for (const event of range.events) {
+              const [kind, boundary] = Object.entries(event)[0];
+              const order = compare(candidate, boundary);
+              if (order === null || !['introduced', 'fixed', 'last_affected', 'limit'].includes(kind)) return false;
+              if (kind === 'introduced' && order >= 0) inside = true;
+              else if ((kind === 'fixed' || kind === 'limit') && order >= 0) inside = false;
+              else if (kind === 'last_affected' && order > 0) inside = false;
+            }
+            return !inside;
+          });
+        });
+      }
+
+      const report = JSON.parse(readFileSync(path.join(process.env.SUPERPLANE_TASK_DIR, 'osv.json'), 'utf8'));
+      if (report.results !== null && !Array.isArray(report.results)) throw new Error('OSV report has no results field.');
+      const groups = new Map();
+      const checkout = path.resolve('repo');
+      let findings = 0;
+      for (const {source, packages} of report.results ?? []) {
+        const file = path.relative(checkout, path.resolve(checkout, source.path));
+        for (const {package: pkg, vulnerabilities = []} of packages) {
+          const advisories = vulnerabilities.map(({id, affected = []}) => ({id, affected: affected.filter(record =>
+            record.package?.name === pkg.name && record.package.ecosystem === pkg.ecosystem)}));
+          const candidates = new Set();
+          for (const {affected} of advisories) for (const record of affected) for (const range of record.ranges ?? []) {
+            if (range.type === 'GIT') continue;
+            // For a single open-ended start and fix, OSV has already matched the installed version to this interval.
+            const singleFix = affected.length === 1 && record.ranges.length === 1 && !record.versions?.length &&
+              range.events.length === 2 && range.events[0].introduced === '0' && range.events[1].fixed;
+            for (const {fixed} of range.events) {
+              if (fixed && (compare(fixed, pkg.version) === 1 || singleFix === fixed)) candidates.add(fixed);
+            }
+          }
+          // Prefer the upgrade that resolves the most remaining advisories, then the lowest version.
+          let remaining = advisories;
+          while (remaining.length) {
+            let selected = [], fix = '';
+            for (const candidate of [...candidates].sort(compare)) {
+              const resolved = remaining.filter(advisory => unaffected(advisory.affected, candidate));
+              if (resolved.length > selected.length) { selected = resolved; fix = candidate; }
+            }
+            if (!fix) selected = remaining;
+            const identity = JSON.stringify([pkg.ecosystem, pkg.name, fix]);
+            const group = groups.get(identity) ?? {pkg, fix, files: new Set(), ids: new Set()};
+            group.files.add(`${file} (${pkg.version || pkg.commit})`);
+            for (const {id} of selected) group.ids.add(id);
+            groups.set(identity, group);
+            findings += selected.length;
+            remaining = remaining.filter(advisory => !selected.includes(advisory));
+          }
+        }
+      }
+
+      const tasks = [];
+      function reportResult(error) {
+        const result = {findings, tasks, ...(error && {failed_step: 'Create or reuse Backlog tasks', error})};
+        writeFileSync(process.env.SUPERPLANE_RESULT_FILE, JSON.stringify(result));
+      }
+      for (const [identity, {pkg, fix, files, ids}] of groups) {
+        const origin = `https://github.com/${process.env.REPO}/search?type=code&q=${encodeURIComponent(pkg.name)}#osv-${encodeURIComponent(identity)}`;
+        const title = fix ? `Upgrade ${pkg.name} to ${fix}` : `Review security advisories for ${pkg.name}`;
+        const description = [`Dependency: ${pkg.name} (${pkg.ecosystem})`, `Files: ${[...files].sort().join(', ')}`,
+          `Advisories: ${[...ids].sort().map(id => 'https://osv.dev/vulnerability/' + encodeURIComponent(id)).join(', ')}`,
+          fix ? `Fix: upgrade to ${fix}.` : 'Review the advisories for a fix. The scanner could not confirm a fixed release.'].join('\n\n');
+        try {
+          let task;
+          try {
+            task = await superplane.tasks.get({origin});
+          } catch (error) {
+            if (error.code !== 'not_found') throw error;
+          }
+          if (!task || task.state === 'closed') task = await superplane.tasks.create({title, description, origin});
+          tasks.push(task.url);
+          console.log(`${task.created ? 'Created' : 'Reused'} ${task.key}: ${task.url}`);
+        } catch (error) {
+          reportResult(error.message);
+          throw new Error(`Create or reuse Backlog tasks failed for ${pkg.name}. Completed tasks: ${tasks.join(', ') || 'none'}. ${error.message}`);
+        }
+      }
+      reportResult();
+      console.log(`${findings} findings. ${tasks.length} Backlog tasks.`);
