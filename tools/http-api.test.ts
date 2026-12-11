@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseConfig } from './config.ts'
 import { handleIntakeHttp } from './http-api.ts'
 import type { IntakeDeps } from './operations.ts'
+import type { SentryEventResult } from './types.ts'
 
 const emptyDeps = {
   config: parseConfig({}),
@@ -27,17 +28,52 @@ const emptyDeps = {
 } satisfies IntakeDeps
 
 describe('handleIntakeHttp', () => {
-  it('returns status for GET /api/intake/status', async () => {
+  it('wraps status in data for GET /api/intake/status', async () => {
     const result = await handleIntakeHttp(
       'GET',
       '/api/intake/status',
       '',
       emptyDeps,
     )
-    expect(result.status).toBe(200)
-    expect(result.body).toMatchObject({
-      readiness: { jira: false, sentryCapture: false },
+    expect(result).toEqual({
+      status: 200,
+      body: {
+        data: expect.objectContaining({
+          readiness: expect.objectContaining({
+            jira: false,
+            sentryCapture: false,
+          }),
+        }),
+      },
     })
+  })
+
+  it('wraps the run result in data for POST /api/intake/run', async () => {
+    const event: SentryEventResult = {
+      source: 'sentry',
+      action: 'created',
+      level: 'error',
+      fingerprintId: 'abcd',
+      eventIds: ['evt-1'],
+      issueId: '1',
+    }
+    const deps: IntakeDeps = {
+      ...emptyDeps,
+      config: parseConfig({ SENTRY_DSN: 'https://abc@o0.ingest.sentry.io/1' }),
+      sentry: {
+        ...emptyDeps.sentry,
+        async create() {
+          return event
+        },
+      },
+    }
+    const result = await handleIntakeHttp(
+      'POST',
+      '/api/intake/run',
+      JSON.stringify({ kind: 'sentry.create', level: 'error' }),
+      deps,
+    )
+    expect(result).toEqual({ status: 200, body: { data: event } })
   })
 
   it('redacts secrets from errors', async () => {
