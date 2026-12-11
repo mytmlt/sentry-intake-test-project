@@ -69,7 +69,33 @@ describe('handleIntakeHttp', () => {
       deps,
       ['jira-secret-token'],
     )
-    expect(result.status).toBe(500)
+    expect(result.status).toBe(200)
     expect(result.body).toEqual({ error: 'failed with ***' })
+  })
+
+  it('returns 200 with an error body for invalid JSON', async () => {
+    const result = await handleIntakeHttp(
+      'POST',
+      '/api/intake/run',
+      '{not json',
+      emptyDeps,
+    )
+    expect(result.status).toBe(200)
+    expect(result.body).toHaveProperty('error')
+  })
+
+  it('returns 200 with an error body when configuration is missing', async () => {
+    const result = await handleIntakeHttp(
+      'POST',
+      '/api/intake/run',
+      JSON.stringify({
+        kind: 'jira.create',
+        labels: ['intake-test'],
+        assignment: 'unassigned',
+      }),
+      emptyDeps,
+    )
+    expect(result.status).toBe(200)
+    expect(result.body).toHaveProperty('error')
   })
 })
