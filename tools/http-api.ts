@@ -50,8 +50,8 @@ export async function handleIntakeHttp(
 ): Promise<HttpApiResult> {
   try {
     const request = parseRequest(path, method, rawBody)
-    const body = await executeIntake(request, deps)
-    return { status: 200, body }
+    const result = await executeIntake(request, deps)
+    return { status: 200, body: { data: result } }
   } catch (error) {
     const message = redactSecrets(
       error instanceof Error ? error.message : String(error),
