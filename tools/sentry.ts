@@ -35,7 +35,7 @@ export function createSdkCapture(dsn: string): EventCapture {
   return async (event) => {
     if (!dsn) {
       throw new IntakeError(
-        'Set SENTRY_DSN or VITE_SENTRY_DSN to capture a Sentry event.',
+        'Set SENTRY_DSN to capture a server-side Sentry event.',
       )
     }
     if (sentryInitializedForDsn !== dsn) {
@@ -228,7 +228,7 @@ export function createSentryGenerator(options: {
   ): Promise<SentryEventResult> {
     if (!config.dsn) {
       throw new IntakeError(
-        'Set SENTRY_DSN or VITE_SENTRY_DSN to capture a Sentry event.',
+        'Set SENTRY_DSN to capture a server-side Sentry event.',
       )
     }
     const captured = await captureEvent(action, input)

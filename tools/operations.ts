@@ -43,6 +43,7 @@ export async function executeIntake(
       return {
         readiness: ready,
         missing: missingEnvNames(deps.config),
+        warnings: deps.config.warnings,
       }
     case 'jira.create':
       requireReady(
@@ -71,7 +72,7 @@ export async function executeIntake(
     case 'sentry.create':
       requireReady(
         ready.sentryCapture,
-        'Set SENTRY_DSN or VITE_SENTRY_DSN to capture a Sentry event.',
+        'Set SENTRY_DSN to capture a server-side Sentry event.',
       )
       return deps.sentry.create({ level: request.level })
     case 'sentry.unresolved':
@@ -141,7 +142,7 @@ async function runMatrix(
       skipped.push({
         source: 'sentry',
         reason: 'Sentry DSN is not configured.',
-        detail: 'Set SENTRY_DSN or VITE_SENTRY_DSN.',
+        detail: 'Set SENTRY_DSN.',
       })
     } else {
       for (const cell of sentryMatrix()) {
