@@ -1,51 +1,17 @@
 apiVersion: v2
 kind: Factory
-name: Sentry Intake Workspace Sync Demo
+name: Configuration browser check
 stages:
   - id: backlog
     name: Backlog
     auto_advance: true
-    automations:
-      - id: backlog
-        name: Backlog
-        uses: '@superplane/task-analysis'
-      - id: github-issues
-        name: GitHub issues
-        uses: '@superplane/intake/github-issues'
-  - id: implement
-    name: Implement
-    run: implement
-    auto_advance: true
-    automations:
-      - id: implement
-        name: Implement
-        uses: '@superplane/implement'
+    automations: []
   - id: verify
     name: Verify
     auto_advance: false
-    automations:
-      - id: address-pr-feedback
-        name: Address PR feedback
-        uses: '@superplane/pr-discussion'
-        with:
-          pr_feedback:
-            address_all_bots: true
-      - id: merge-confidence
-        name: Merge confidence
-        uses: '@superplane/merge-confidence'
-      - id: sync-demo-check
-        name: Sync demo check
-        uses: automations/sync-demo-check.yml
-      - id: verify-status
-        name: Verify status
-        uses: automations/verify-status.yml
-      - id: verify-smoke-check
-        name: Verify smoke check
-        uses: automations/verify-smoke-check.yml
+    automations: []
   - id: done
     name: Done
     auto_advance: true
-    automations:
-      - id: pr-closure
-        name: PR Closure
-        uses: '@superplane/pr-closure'
+    automations: []
+
