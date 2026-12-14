@@ -1,3 +1,17 @@
 apiVersion: v2
 kind: Factory
-stages: [
+name: Configuration browser check
+stages:
+  - id: backlog
+    name: Backlog
+    auto_advance: true
+    automations: []
+  - id: verify
+    name: Verify recovered YAML
+    auto_advance: false
+    automations: []
+  - id: done
+    name: Done
+    auto_advance: true
+    automations: []
+
