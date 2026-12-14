@@ -36,8 +36,49 @@ describe('handleIntakeHttp', () => {
     )
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({
-      readiness: { jira: false, sentryCapture: false },
+      data: { readiness: { jira: false, sentryCapture: false } },
     })
+  })
+
+  it('wraps POST /api/intake/run results in data', async () => {
+    const created = {
+      source: 'jira',
+      action: 'created',
+      issueKey: 'SHOP-1',
+      labels: ['intake-test'],
+      assignment: 'unassigned',
+      seeded: false,
+      summary: 'created unassigned',
+    }
+    const deps: IntakeDeps = {
+      ...emptyDeps,
+      config: parseConfig({
+        JIRA_BASE_URL: 'https://example.atlassian.net',
+        JIRA_EMAIL: 'dev@example.com',
+        JIRA_API_TOKEN: 'fake-token',
+        JIRA_PROJECT_KEY: 'SHOP',
+      }),
+      jira: {
+        async create() {
+          return created
+        },
+        async update() {
+          throw new Error('not used')
+        },
+      },
+    } as IntakeDeps
+    const result = await handleIntakeHttp(
+      'POST',
+      '/api/intake/run',
+      JSON.stringify({
+        kind: 'jira.create',
+        labels: ['intake-test'],
+        assignment: 'unassigned',
+      }),
+      deps,
+    )
+    expect(result.status).toBe(200)
+    expect(result.body).toEqual({ data: created })
   })
 
   it('redacts secrets from errors', async () => {
