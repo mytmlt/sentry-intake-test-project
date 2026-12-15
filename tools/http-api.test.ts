@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseConfig } from './config.ts'
 import { handleIntakeHttp } from './http-api.ts'
 import type { IntakeDeps } from './operations.ts'
+import type { JiraEventResult } from './types.ts'
 
 const emptyDeps = {
   config: parseConfig({}),
@@ -36,8 +37,49 @@ describe('handleIntakeHttp', () => {
     )
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({
-      readiness: { jira: false, sentryCapture: false },
+      data: { readiness: { jira: false, sentryCapture: false } },
     })
+  })
+
+  it('wraps successful POST /api/intake/run results in data', async () => {
+    const jiraResult: JiraEventResult = {
+      source: 'jira',
+      action: 'created',
+      issueKey: 'SHOP-1',
+      labels: ['intake-test'],
+      assignment: 'unassigned',
+      seeded: false,
+      summary: 'Mock issue',
+    }
+    const deps: IntakeDeps = {
+      ...emptyDeps,
+      config: parseConfig({
+        JIRA_BASE_URL: 'https://example.atlassian.net',
+        JIRA_EMAIL: 'dev@example.com',
+        JIRA_API_TOKEN: 'fake-token',
+        JIRA_PROJECT_KEY: 'SHOP',
+      }),
+      jira: {
+        async create() {
+          return jiraResult
+        },
+        async update() {
+          throw new Error('not used')
+        },
+      },
+    }
+    const result = await handleIntakeHttp(
+      'POST',
+      '/api/intake/run',
+      JSON.stringify({
+        kind: 'jira.create',
+        labels: ['intake-test'],
+        assignment: 'unassigned',
+      }),
+      deps,
+    )
+    expect(result.status).toBe(200)
+    expect(result.body).toEqual({ data: jiraResult })
   })
 
   it('redacts secrets from errors', async () => {
