@@ -103,6 +103,24 @@ describe('executeIntake', () => {
     expect(jiraCalls).toEqual([])
   })
 
+  it('reports services ready even without configuration', async () => {
+    const { deps } = recordingDeps({})
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toMatchObject({
+      readiness: {
+        jira: true,
+        jiraAssign: true,
+        sentryCapture: true,
+        sentryManage: true,
+        sentryAssign: true,
+      },
+    })
+    if (!('missing' in result)) {
+      throw new Error('expected status result')
+    }
+    expect(result.missing.length).toBeGreaterThan(0)
+  })
+
   it('runs the full matrix when credentials are present', async () => {
     const { deps, jiraCalls, sentryCalls } = recordingDeps(fullEnv)
     const result = await executeIntake({ kind: 'matrix', source: 'all' }, deps)
