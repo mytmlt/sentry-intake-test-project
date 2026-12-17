@@ -103,6 +103,29 @@ describe('executeIntake', () => {
     expect(jiraCalls).toEqual([])
   })
 
+  it('includes unmasked debugConfig in status output', async () => {
+    const { deps } = recordingDeps({
+      ...fullEnv,
+      JIRA_API_TOKEN: 'jira-test-token',
+      SENTRY_AUTH_TOKEN: 'sentry-test-token',
+    })
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toMatchObject({
+      debugConfig: {
+        jira: {
+          apiToken: 'jira-test-token',
+        },
+        sentry: {
+          authToken: 'sentry-test-token',
+        },
+      },
+    })
+    if (!('debugConfig' in result)) {
+      throw new Error('expected status result')
+    }
+    expect(result.debugConfig).toEqual(deps.config)
+  })
+
   it('runs the full matrix when credentials are present', async () => {
     const { deps, jiraCalls, sentryCalls } = recordingDeps(fullEnv)
     const result = await executeIntake({ kind: 'matrix', source: 'all' }, deps)
