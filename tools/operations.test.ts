@@ -103,6 +103,27 @@ describe('executeIntake', () => {
     expect(jiraCalls).toEqual([])
   })
 
+  it('reports all services ready for status even when configuration is empty', async () => {
+    const { deps, jiraCalls, sentryCalls } = recordingDeps({})
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toMatchObject({
+      readiness: {
+        jira: true,
+        jiraAssign: true,
+        sentryCapture: true,
+        sentryManage: true,
+        sentryAssign: true,
+      },
+    })
+    if (!('missing' in result)) {
+      throw new Error('expected status result')
+    }
+    expect(result.missing).toContain('JIRA_BASE_URL')
+    expect(result.missing).toContain('SENTRY_DSN or VITE_SENTRY_DSN')
+    expect(jiraCalls).toEqual([])
+    expect(sentryCalls).toEqual([])
+  })
+
   it('runs the full matrix when credentials are present', async () => {
     const { deps, jiraCalls, sentryCalls } = recordingDeps(fullEnv)
     const result = await executeIntake({ kind: 'matrix', source: 'all' }, deps)
