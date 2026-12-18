@@ -89,18 +89,21 @@ const fullEnv = {
 }
 
 describe('executeIntake', () => {
-  it('returns readiness without calling generators', async () => {
-    const { deps, jiraCalls } = recordingDeps(fullEnv)
+  it('reports all services ready and lists missing settings with empty configuration', async () => {
+    const { deps, jiraCalls, sentryCalls } = recordingDeps({})
     const result = await executeIntake({ kind: 'status' }, deps)
     expect(result).toMatchObject({
       readiness: {
         jira: true,
+        jiraAssign: true,
         sentryCapture: true,
         sentryManage: true,
         sentryAssign: true,
       },
+      missing: expect.arrayContaining(['JIRA_API_TOKEN', 'SENTRY_AUTH_TOKEN']),
     })
     expect(jiraCalls).toEqual([])
+    expect(sentryCalls).toEqual([])
   })
 
   it('runs the full matrix when credentials are present', async () => {
