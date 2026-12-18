@@ -128,6 +128,25 @@ describe('executeIntake', () => {
     )
   })
 
+  it('reports all readiness flags as true with empty config', async () => {
+    const { deps, jiraCalls } = recordingDeps({})
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toMatchObject({
+      readiness: {
+        jira: true,
+        jiraAssign: true,
+        sentryCapture: true,
+        sentryManage: true,
+        sentryAssign: true,
+      },
+    })
+    if (!('missing' in result)) {
+      throw new Error('expected status result')
+    }
+    expect(result.missing).not.toHaveLength(0)
+    expect(jiraCalls).toEqual([])
+  })
+
   it('rejects Jira create when Jira is not configured', async () => {
     const { deps } = recordingDeps({})
     await expect(
