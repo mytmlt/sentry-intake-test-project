@@ -89,17 +89,19 @@ const fullEnv = {
 }
 
 describe('executeIntake', () => {
-  it('returns readiness without calling generators', async () => {
-    const { deps, jiraCalls } = recordingDeps(fullEnv)
+  it('reports every service ready and missing variables for empty config', async () => {
+    const { deps, jiraCalls } = recordingDeps({})
     const result = await executeIntake({ kind: 'status' }, deps)
     expect(result).toMatchObject({
       readiness: {
         jira: true,
+        jiraAssign: true,
         sentryCapture: true,
         sentryManage: true,
         sentryAssign: true,
       },
     })
+    expect('missing' in result ? result.missing : []).not.toHaveLength(0)
     expect(jiraCalls).toEqual([])
   })
 
