@@ -43,6 +43,8 @@ Generator tokens stay on the local Node process. The browser UI calls `/api/inta
 
 ## CLI
 
+Before you create or update events, complete the setup in [Run locally](#run-locally).
+
 ```bash
 npm run intake -- status
 npm run intake -- jira create [--summary <text>] [--labels a,b] [--no-labels] [--assignment assigned|unassigned] [--issue-type Task]
