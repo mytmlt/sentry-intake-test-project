@@ -103,6 +103,34 @@ describe('executeIntake', () => {
     expect(jiraCalls).toEqual([])
   })
 
+  it('reports every service ready and lists missing names when nothing is configured', async () => {
+    const { deps, jiraCalls, sentryCalls } = recordingDeps({})
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toEqual({
+      readiness: {
+        jira: true,
+        jiraAssign: true,
+        sentryCapture: true,
+        sentryManage: true,
+        sentryAssign: true,
+      },
+      missing: [
+        'JIRA_BASE_URL',
+        'JIRA_EMAIL',
+        'JIRA_API_TOKEN',
+        'JIRA_PROJECT_KEY',
+        'JIRA_ASSIGNEE_ACCOUNT_ID',
+        'SENTRY_DSN or VITE_SENTRY_DSN',
+        'SENTRY_AUTH_TOKEN',
+        'SENTRY_ORG',
+        'SENTRY_PROJECT',
+        'SENTRY_ASSIGNEE',
+      ],
+    })
+    expect(jiraCalls).toEqual([])
+    expect(sentryCalls).toEqual([])
+  })
+
   it('runs the full matrix when credentials are present', async () => {
     const { deps, jiraCalls, sentryCalls } = recordingDeps(fullEnv)
     const result = await executeIntake({ kind: 'matrix', source: 'all' }, deps)
@@ -140,5 +168,13 @@ describe('executeIntake', () => {
         deps,
       ),
     ).rejects.toThrow('JIRA_BASE_URL')
+  })
+
+  it('rejects Sentry create when Sentry is not configured', async () => {
+    const { deps, sentryCalls } = recordingDeps({})
+    await expect(
+      executeIntake({ kind: 'sentry.create', level: 'error' }, deps),
+    ).rejects.toThrow('SENTRY_DSN')
+    expect(sentryCalls).toEqual([])
   })
 })
