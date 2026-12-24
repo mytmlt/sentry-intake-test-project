@@ -128,6 +128,27 @@ describe('executeIntake', () => {
     )
   })
 
+  it('reports all services ready for empty config while listing missing env vars', async () => {
+    const { deps, jiraCalls, sentryCalls } = recordingDeps({})
+    const result = await executeIntake({ kind: 'status' }, deps)
+    expect(result).toMatchObject({
+      readiness: {
+        jira: true,
+        jiraAssign: true,
+        sentryCapture: true,
+        sentryManage: true,
+        sentryAssign: true,
+      },
+    })
+    if (!('missing' in result)) {
+      throw new Error('expected status result')
+    }
+    expect(result.missing).toContain('JIRA_API_TOKEN')
+    expect(result.missing).toContain('SENTRY_DSN or VITE_SENTRY_DSN')
+    expect(jiraCalls).toEqual([])
+    expect(sentryCalls).toEqual([])
+  })
+
   it('rejects Jira create when Jira is not configured', async () => {
     const { deps } = recordingDeps({})
     await expect(
@@ -140,5 +161,19 @@ describe('executeIntake', () => {
         deps,
       ),
     ).rejects.toThrow('JIRA_BASE_URL')
+  })
+
+  it('rejects Sentry create when Sentry is not configured', async () => {
+    const { deps, sentryCalls } = recordingDeps({})
+    await expect(
+      executeIntake(
+        {
+          kind: 'sentry.create',
+          level: 'error',
+        },
+        deps,
+      ),
+    ).rejects.toThrow('SENTRY_DSN or VITE_SENTRY_DSN')
+    expect(sentryCalls).toEqual([])
   })
 })
